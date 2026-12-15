@@ -119,3 +119,7 @@ Controles ausentes viram `NONE`. Um perfil importado passa por validação e por
 - [docs/hardware.md](docs/hardware.md): roteiro de identificação do MacroPad (Fase B)
 
 APSO Studio. Não é afiliado a fabricantes de MacroPads.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE). Os arquivos do utilitário original do fabricante (MINI KeyBoard) não fazem parte deste repositório.
