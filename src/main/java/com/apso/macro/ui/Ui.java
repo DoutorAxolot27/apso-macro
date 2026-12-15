@@ -129,6 +129,7 @@ public final class Ui {
             case SWITCH_PROFILE -> "→ " + profiles.find(b.target()).map(Profile::name).orElse(String.valueOf(b.target()));
             case TYPE_TEXT -> shortText(b.text());
             case SEQUENCE -> i18n.t("summary.sequence", b.stepsOrEmpty().size());
+            case DISPLAY_RESOLUTION -> String.valueOf(b.display());
             default -> i18n.action(b.type());
         };
     }
@@ -146,6 +147,7 @@ public final class Ui {
             case SEND_SHORTCUT -> String.valueOf(b.keys());
             case SWITCH_PROFILE -> i18n.t("review.target", String.valueOf(b.target()));
             case TYPE_TEXT -> String.valueOf(b.text());
+            case DISPLAY_RESOLUTION -> String.valueOf(b.display());
             case SEQUENCE -> {
                 StringBuilder sb = new StringBuilder();
                 var steps = b.stepsOrEmpty();
@@ -173,6 +175,7 @@ public final class Ui {
             case OPEN_URL -> host(step.url());
             case SEND_SHORTCUT -> String.valueOf(step.keys());
             case TYPE_TEXT -> shortText(step.text());
+            case DISPLAY_RESOLUTION -> String.valueOf(step.display());
             default -> "";
         };
         return value.isEmpty() ? name : name + ": " + value;

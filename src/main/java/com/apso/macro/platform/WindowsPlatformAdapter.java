@@ -91,6 +91,21 @@ public class WindowsPlatformAdapter extends GenericPlatformAdapter {
     }
 
     @Override
+    public boolean supportsDisplay() {
+        return true;
+    }
+
+    @Override
+    public java.util.List<String> displayModes() {
+        return DisplayModes.supported().stream().map(DisplayModes.Mode::text).toList();
+    }
+
+    @Override
+    public DisplayModes.Result toggleDisplay(int width, int height) {
+        return DisplayModes.toggle(width, height);
+    }
+
+    @Override
     public boolean supportsTyping() {
         return true;
     }

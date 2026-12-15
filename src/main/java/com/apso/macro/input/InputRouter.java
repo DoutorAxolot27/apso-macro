@@ -38,7 +38,8 @@ public final class InputRouter implements Consumer<InputEvent> {
     public static final long DEFAULT_OPEN_COOLDOWN_MS = 400;
 
     private static final Set<ActionType> HEAVY = EnumSet.of(ActionType.OPEN_APP, ActionType.OPEN_PATH,
-            ActionType.OPEN_URL, ActionType.SWITCH_PROFILE, ActionType.TYPE_TEXT, ActionType.SEQUENCE);
+            ActionType.OPEN_URL, ActionType.SWITCH_PROFILE, ActionType.TYPE_TEXT, ActionType.SEQUENCE,
+            ActionType.DISPLAY_RESOLUTION);
 
     public enum Outcome { DISPATCHED, NO_ACTION, REPEAT_IGNORED, RELEASED, PAUSED, QUEUE_FULL, THROTTLED }
 

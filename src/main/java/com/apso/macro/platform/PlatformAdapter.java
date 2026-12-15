@@ -49,6 +49,20 @@ public interface PlatformAdapter {
         throw new IOException("typing unsupported");
     }
 
+    default boolean supportsDisplay() {
+        return false;
+    }
+
+    /** Resoluções aceitas pelo monitor principal, "1920x1080", maior primeiro. */
+    default java.util.List<String> displayModes() {
+        return java.util.List.of();
+    }
+
+    /** Liga/desliga a resolução (volta à normal se já estiver nela). */
+    default DisplayModes.Result toggleDisplay(int width, int height) throws IOException {
+        throw new IOException("display unsupported");
+    }
+
     static PlatformAdapter detect() {
         return OsInfo.isWindows() ? new WindowsPlatformAdapter() : new GenericPlatformAdapter();
     }

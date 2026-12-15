@@ -106,6 +106,10 @@ public final class ActionsView {
     private Node targetParams;
     private Label typeDescription;
 
+    // DISPLAY_RESOLUTION
+    private final ComboBox<String> displayBox = new ComboBox<>();
+    private final Label displayNow = new Label();
+    private Node displayParams;
     // TYPE_TEXT
     private final TextArea textArea = new TextArea();
     private Node textParams;
@@ -410,6 +414,15 @@ public final class ActionsView {
 
         stepsParams = buildStepsEditor();
 
+        // DISPLAY_RESOLUTION
+        displayBox.setMaxWidth(Double.MAX_VALUE);
+        displayBox.valueProperty().addListener((o, a, b) -> commitDraft());
+        displayNow.getStyleClass().add("muted");
+        displayNow.setWrapText(true);
+        Label displayHint = Ui.muted(i18n.t("editor.displayHint"));
+        displayHint.setWrapText(true);
+        displayParams = new VBox(6, fieldLabel("editor.display"), displayBox, displayNow, displayHint);
+
         issuesLabel.getStyleClass().add("text-error");
         issuesLabel.setWrapText(true);
         warningLabel.getStyleClass().add("text-warn");
@@ -546,7 +559,7 @@ public final class ActionsView {
         stepValue.clear();
         stepError.setText("");
         boolean hasValue = switch (t) {
-            case OPEN_APP, OPEN_PATH, OPEN_URL, SEND_SHORTCUT, TYPE_TEXT, WAIT -> true;
+            case OPEN_APP, OPEN_PATH, OPEN_URL, SEND_SHORTCUT, TYPE_TEXT, WAIT, DISPLAY_RESOLUTION -> true;
             default -> false;
         };
         showNode(stepValue, hasValue);
@@ -572,6 +585,7 @@ public final class ActionsView {
             case SEND_SHORTCUT -> Binding.sendShortcut(blankToNull(v));
             case TYPE_TEXT -> Binding.typeText(v.isEmpty() ? null : v);
             case WAIT -> Binding.waitMs(parseMs(v));
+            case DISPLAY_RESOLUTION -> Binding.displayResolution(blankToNull(v));
             default -> Binding.simple(t);
         };
         if (draftSteps.size() >= com.apso.macro.action.BindingValidator.MAX_STEPS) {
@@ -602,6 +616,35 @@ public final class ActionsView {
             labelField.setText(app.name());
         }
         commitDraft();
+    }
+
+    /** Lista as resoluções do monitor (uma vez) e mostra a atual e a normal. */
+    private void refreshDisplayModes() {
+        boolean was = loading;
+        loading = true;
+        try {
+            String keep = displayBox.getValue();
+            if (displayBox.getItems().size() <= 1) {
+                java.util.List<String> modes = ctx.platform.displayModes();
+                java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(modes);
+                if (keep != null) {
+                    all.add(keep);
+                }
+                displayBox.getItems().setAll(all);
+            }
+            displayBox.setValue(keep);
+        } finally {
+            loading = was;
+        }
+        if (com.apso.macro.platform.OsInfo.isWindows()) {
+            try {
+                String now = com.apso.macro.platform.DisplayModes.current().map(m -> m.text()).orElse("?");
+                String normal = com.apso.macro.platform.DisplayModes.normal().map(m -> m.text()).orElse("?");
+                displayNow.setText(i18n.t("editor.displayNow", now, normal));
+            } catch (RuntimeException | Error ex) {
+                displayNow.setText("");
+            }
+        }
     }
 
     private int gapMillis() {
@@ -704,6 +747,10 @@ public final class ActionsView {
             urlField.setText(b.url() == null ? "" : b.url());
             keysField.setText(b.keys() == null ? "" : b.keys());
             textArea.setText(b.text() == null ? "" : b.text());
+            if (b.display() != null && !displayBox.getItems().contains(b.display())) {
+                displayBox.getItems().add(b.display());
+            }
+            displayBox.setValue(b.display());
             draftSteps.setAll(b.stepsOrEmpty());
             gapSpinner.getValueFactory().setValue(b.gapOrZero() / 1000.0);
             stepError.setText("");
@@ -743,6 +790,10 @@ public final class ActionsView {
             case SEND_SHORTCUT -> paramsBox.getChildren().add(keysParams);
             case SWITCH_PROFILE -> paramsBox.getChildren().add(targetParams);
             case TYPE_TEXT -> paramsBox.getChildren().add(textParams);
+            case DISPLAY_RESOLUTION -> {
+                refreshDisplayModes();
+                paramsBox.getChildren().add(displayParams);
+            }
             case SEQUENCE -> paramsBox.getChildren().add(stepsParams);
             default -> {
                 typeDescription.setText(i18n.t("editor.desc." + t.name()));
@@ -765,6 +816,7 @@ public final class ActionsView {
             case SWITCH_PROFILE -> new Binding(t, null, null, null, null,
                     targetBox.getValue() == null ? null : targetBox.getValue().id(), null);
             case TYPE_TEXT -> Binding.typeText(textArea.getText().isEmpty() ? null : textArea.getText());
+            case DISPLAY_RESOLUTION -> Binding.displayResolution(displayBox.getValue());
             case SEQUENCE -> Binding.sequence(new java.util.ArrayList<>(draftSteps)).withGap(gapMillis());
             default -> Binding.simple(t);
         };

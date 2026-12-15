@@ -109,6 +109,13 @@ public final class BindingValidator {
                     issues.add(ValidationIssue.of(field + ".text", "validation.text.invalid"));
                 }
             }
+            case DISPLAY_RESOLUTION -> {
+                if (binding.display() == null || binding.display().isBlank()) {
+                    issues.add(ValidationIssue.of(field + ".display", "validation.display.missing"));
+                } else if (com.apso.macro.platform.DisplayModes.parse(binding.display()).isEmpty()) {
+                    issues.add(ValidationIssue.of(field + ".display", "validation.display.invalid"));
+                }
+            }
             case WAIT -> {
                 if (!inSequence) {
                     issues.add(ValidationIssue.of(field + ".type", "validation.wait.onlyInSequence"));

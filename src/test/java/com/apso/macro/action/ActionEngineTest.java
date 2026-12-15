@@ -26,7 +26,7 @@ class ActionEngineTest {
     Path tmp;
 
     /** Plataforma falsa: registra chamadas em vez de abrir coisas. */
-    static final class FakePlatform implements PlatformAdapter {
+    static class FakePlatform implements PlatformAdapter {
         final List<String> calls = new CopyOnWriteArrayList<>();
         boolean media = true;
 

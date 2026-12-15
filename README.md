@@ -44,6 +44,7 @@ Pasta de dados separada para testes (não mexe nos seus perfis):
 - Rolar para cima/baixo (rodinha do mouse)
 - Digitar texto: digita um texto pronto (até 1000 caracteres, Enter vira nova linha) na janela em foco. O texto não vai para o log. Só no Windows.
 - Sequência de ações: até 20 passos em ordem (abrir app/arquivo/site, mídia, rolar, atalho, digitar texto e **Esperar** de 50 ms a 10 s; tempo entre passos de 0 a 10 s; no máximo 60 s de espera somados). Para no primeiro passo que falhar. Não pode ter sequência dentro de sequência nem troca de perfil no meio.
+- Mudar resolução da tela (monitor principal): liga/desliga entre a resolução escolhida (ex.: 1920x1080 para gravar) e a normal. A troca é temporária (não grava no Windows; reiniciar volta à normal), mantém a frequência atual quando o monitor aceita e é testada antes de aplicar. Sem administrador.
 - Trocar perfil (só troca o perfil ativo; nunca executa ações do outro perfil)
 - Nenhuma ação
 

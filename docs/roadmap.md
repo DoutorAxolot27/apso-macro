@@ -74,7 +74,8 @@ Correção: a espera da fila nos testes (`awaitIdle`) tinha uma corrida que fazi
 - [x] D2: **Sequência de ações** (`SEQUENCE`, campo `steps`; passo `WAIT` com `waitMs`): até 20 passos, espera de 50 ms a 10 s por passo, **tempo entre passos** ajustável (0–10 s, campo `gapMs`) e 60 s no total; mínimo de 40 ms entre passos; para no primeiro que falhar. Sem sequência dentro de sequência e sem trocar perfil no meio. Editor de passos em Ações (subir, descer, remover).
 - [x] Digitar texto e sequência entram na proteção contra rajada (0,4 s).
 - [x] **Escolher da lista de apps do PC** (Abrir aplicativo/arquivo e passos): lê os atalhos do menu Iniciar e da Área de Trabalho (.lnk pelo LinkInfo, sem COM e sem executar nada; .url). Se o atalho aponta para um .exe, usa o .exe; senão (Steam, Microsoft Store) abre pelo próprio atalho. Botão **Pasta…** nos passos.
-- [ ] Teste físico: digitar texto e sequência no MacroPad real.
+- [x] **Mudar resolução da tela** (`DISPLAY_RESOLUTION`, campo `display`): `ChangeDisplaySettingsEx` sem gravar no registro, testado antes com `CDS_TEST`; apertar de novo volta à normal. A lista vem de `EnumDisplaySettings` (só o que o monitor aceita). Leitura no PC do usuário: 2560x1080 @ 60 Hz, aceita 1920x1080.
+- [ ] Teste físico: digitar texto, sequência e trocar resolução no MacroPad real.
 - [ ] Microfone (silenciar o microfone do Windows).
 - [ ] OBS (WebSocket, senha no cofre do Windows, nunca em JSON).
 

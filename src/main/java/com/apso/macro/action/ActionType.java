@@ -18,6 +18,7 @@ public enum ActionType {
     SWITCH_PROFILE(Group.GENERAL),
     TYPE_TEXT(Group.GENERAL),
     SEQUENCE(Group.GENERAL),
+    DISPLAY_RESOLUTION(Group.GENERAL),
     /** Só existe como passo de uma sequência. */
     WAIT(Group.GENERAL);
 

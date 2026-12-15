@@ -17,9 +17,11 @@ import java.util.List;
  * @param waitMs WAIT (só dentro de uma sequência): milissegundos
  * @param steps  SEQUENCE: passos, em ordem
  * @param gapMs  SEQUENCE: tempo entre um passo e o próximo (opcional)
+ * @param display DISPLAY_RESOLUTION: tamanho da tela, "1920x1080"
  */
 public record Binding(ActionType type, String label, String path, List<String> args, String url, String target,
-                      String keys, String text, Integer waitMs, List<Binding> steps, Integer gapMs) {
+                      String keys, String text, Integer waitMs, List<Binding> steps, Integer gapMs,
+                      String display) {
 
     public Binding {
         args = args == null ? null : List.copyOf(args);
@@ -29,7 +31,7 @@ public record Binding(ActionType type, String label, String path, List<String> a
     /** Construtor dos tipos que não usam texto, espera nem passos. */
     public Binding(ActionType type, String label, String path, List<String> args, String url, String target,
                    String keys) {
-        this(type, label, path, args, url, target, keys, null, null, null, null);
+        this(type, label, path, args, url, target, keys, null, null, null, null, null);
     }
 
     public static Binding none() {
@@ -61,27 +63,32 @@ public record Binding(ActionType type, String label, String path, List<String> a
     }
 
     public static Binding typeText(String text) {
-        return new Binding(ActionType.TYPE_TEXT, null, null, null, null, null, null, text, null, null, null);
+        return new Binding(ActionType.TYPE_TEXT, null, null, null, null, null, null, text, null, null, null, null);
     }
 
     public static Binding waitMs(int ms) {
-        return new Binding(ActionType.WAIT, null, null, null, null, null, null, null, ms, null, null);
+        return new Binding(ActionType.WAIT, null, null, null, null, null, null, null, ms, null, null, null);
     }
 
     public static Binding sequence(List<Binding> steps) {
         return new Binding(ActionType.SEQUENCE, null, null, null, null, null, null, null, null,
-                steps == null ? List.of() : steps, null);
+                steps == null ? List.of() : steps, null, null);
+    }
+
+    public static Binding displayResolution(String size) {
+        return new Binding(ActionType.DISPLAY_RESOLUTION, null, null, null, null, null, null, null, null, null, null,
+                size);
     }
 
     public Binding withLabel(String newLabel) {
         String clean = newLabel == null || newLabel.isBlank() ? null : newLabel.strip();
-        return new Binding(type, clean, path, args, url, target, keys, text, waitMs, steps, gapMs);
+        return new Binding(type, clean, path, args, url, target, keys, text, waitMs, steps, gapMs, display);
     }
 
     /** Sequência com tempo entre passos (0 ou null = sem tempo extra). */
     public Binding withGap(Integer ms) {
         return new Binding(type, label, path, args, url, target, keys, text, waitMs, steps,
-                ms == null || ms <= 0 ? null : ms);
+                ms == null || ms <= 0 ? null : ms, display);
     }
 
     public int gapOrZero() {

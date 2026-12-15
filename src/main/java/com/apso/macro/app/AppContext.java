@@ -66,7 +66,8 @@ public final class AppContext implements AutoCloseable {
                 .register(new com.apso.macro.action.ShortcutExecutor(platform))
                 .register(new com.apso.macro.action.ScrollExecutor(platform))
                 .register(new SwitchProfileExecutor(profiles::activate))
-                .register(new com.apso.macro.action.TypeTextExecutor(platform));
+                .register(new com.apso.macro.action.TypeTextExecutor(platform))
+                .register(new com.apso.macro.action.DisplayExecutor(platform));
         registry.register(new com.apso.macro.action.SequenceExecutor(registry));
         this.dispatcher = new ActionDispatcher(registry);
 
