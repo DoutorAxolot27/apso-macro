@@ -1,0 +1,31 @@
+/* Tema claro: branco suave em vez de branco puro. */
+.root {
+    -apso-bg: #f4f4f4;
+    -apso-surface: #fafafa;
+    -apso-surface-2: #eeeff0;
+    -apso-surface-3: #e4e6e8;
+    -apso-border: #d4d8dc;
+    -apso-text: #1c2024;
+    -apso-muted: #5d6670;
+    -apso-prompt: #8a929a;
+    -apso-accent: #159915;
+    -apso-accent-hover: #128512;
+    -apso-accent-text: #ffffff;
+    -apso-accent-soft: #dcefdc;
+    -apso-error: #c0392b;
+    -apso-error-soft: #f7e1df;
+    -apso-warn: #8a5a00;
+    -apso-warn-soft: #f6ecd6;
+    -apso-danger: #c0392b;
+
+    -fx-base: #ececec;
+    -fx-background: #f4f4f4;
+    -fx-control-inner-background: #fafafa;
+    -fx-control-inner-background-alt: #f2f3f4;
+    -fx-accent: #159915;
+    -fx-focus-color: #159915;
+    -fx-faint-focus-color: #15991522;
+    -fx-selection-bar: #dcefdc;
+    -fx-selection-bar-non-focused: #e4e6e8;
+    -fx-prompt-text-fill: #8a929a;
+}

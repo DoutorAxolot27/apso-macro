@@ -1,0 +1,38 @@
+APSO Macro 0.3.0 - APSO Studio
+==============================
+
+O que é
+  Gerenciador de MacroPads: cada tecla (K1-K6) e o knob podem abrir um
+  aplicativo, um arquivo/pasta, um site, controlar volume/mídia ou trocar de
+  perfil. Sem internet, conta ou assinatura.
+
+Esta versão
+  - Dispositivos > Gravar teclas no MacroPad: grava Ctrl+Alt+Num 1-9 no
+    aparelho (não atrapalha o Minecraft). Depois: Diagnóstico > Teste
+    guiado > no final, "Usar estas teclas". Mantenha o Num Lock ligado.
+  - K1-K6, o knob e duas teclas juntas fazem as ações da tela Ações.
+  - Fechar a janela deixa o app perto do relógio; pode abrir com o Windows.
+  - Configurações > Backup: exportar/importar perfis e teclas.
+  - O simulador continua na tela Diagnóstico.
+  - Teclas de mídia/volume: só no Windows.
+
+Como instalar (na pasta do projeto, PowerShell; feche o app antes)
+  .\gradlew.bat instalar
+  Depois abra "APSO Macro" pelo menu Iniciar.
+
+Como abrir sem instalar
+  .\gradlew.bat run
+  Pasta de dados de teste:  .\gradlew.bat run --args="--home C:\ApsoDev\macro-teste"
+
+Como testar rápido
+  1. Ações > clique em K1 > Ação "Abrir site" > https://emgngroup.com/ > Salvar
+  2. Diagnóstico > clique em K1  -> o navegador abre o site
+  3. Diagnóstico > Horário        -> o volume do Windows sobe 1 passo
+
+Onde ficam os dados
+  %LOCALAPPDATA%\APSO\Macro\  (perfis, settings.json, logs, deleted)
+
+Desinstalar
+  Apagar a pasta do programa e, se quiser, %LOCALAPPDATA%\APSO\Macro\
+
+Mais detalhes: README.md e docs\

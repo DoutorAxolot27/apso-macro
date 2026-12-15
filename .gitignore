@@ -1,0 +1,11 @@
+.gradle/
+build/
+dist/
+out/
+*.log
+.idea/
+*.iml
+.vscode/
+
+# Arquivos do app original do fabricante (só para estudo, não distribuir)
+ref/

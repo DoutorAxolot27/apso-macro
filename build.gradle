@@ -1,0 +1,157 @@
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'com.apso'
+version = '0.3.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Perfis e configurações em JSON
+    implementation 'com.google.code.gson:gson:2.11.0'
+    // Teclas de mídia/volume no Windows (SendInput da user32)
+    implementation 'net.java.dev.jna:jna-platform:5.14.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+javafx {
+    version = '17.0.13'
+    modules = ['javafx.controls']
+}
+
+application {
+    mainClass = 'com.apso.macro.app.Main'
+    applicationName = 'APSOMacro'
+}
+
+// Pasta de dados separada para testes:
+// .\gradlew.bat run --args="--home C:\ApsoDev\macro-teste"
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+// ---------------------------------------------------------------- pacote e instalação
+// .\gradlew.bat pacote    -> build\jpackage\APSO Macro\APSO Macro.exe (com Java embutido)
+// .\gradlew.bat instalar  -> copia o pacote para %LOCALAPPDATA%\Programs\APSO Macro e cria o atalho
+def appName = 'APSO Macro'
+def installDir = file("${System.getenv('LOCALAPPDATA') ?: System.getProperty('user.home')}/Programs/${appName}")
+def icoFile = layout.buildDirectory.file('icon/apso-macro.ico')
+def imageRoot = layout.buildDirectory.dir('jpackage')
+
+// Ícone .ico (PNG 256x256 embutido, aceito desde o Windows Vista) feito do ícone do app.
+tasks.register('icone') {
+    def png = file('src/main/resources/icons/apso-macro.png')
+    inputs.file(png)
+    outputs.file(icoFile)
+    doLast {
+        def bytes = png.bytes
+        def out = new ByteArrayOutputStream()
+        def le16 = { int v -> out.write(v & 0xFF); out.write((v >> 8) & 0xFF) }
+        def le32 = { int v -> le16(v & 0xFFFF); le16((v >> 16) & 0xFFFF) }
+        le16(0); le16(1); le16(1)               // cabeçalho: tipo ícone, 1 imagem
+        out.write(0); out.write(0)              // 256 x 256
+        out.write(0); out.write(0)              // sem paleta
+        le16(1); le16(32)                       // planos, bits
+        le32(bytes.length); le32(22)            // tamanho e posição da imagem
+        out.write(bytes)
+        def f = icoFile.get().asFile
+        f.parentFile.mkdirs()
+        f.bytes = out.toByteArray()
+    }
+}
+
+tasks.register('pacote') {
+    group = 'distribution'
+    description = 'Gera build\\jpackage\\APSO Macro com APSO Macro.exe e o Java embutido (jpackage, app-image).'
+    dependsOn tasks.named('installDist'), tasks.named('icone')
+    def libDir = layout.buildDirectory.dir('install/APSOMacro/lib')
+    inputs.dir(libDir)
+    outputs.dir(imageRoot)
+    doLast {
+        def jpackage = new File(System.getProperty('java.home'), 'bin/jpackage.exe')
+        if (!jpackage.exists()) {
+            throw new GradleException("jpackage não encontrado em ${jpackage}. Use um JDK 17 ou mais novo.")
+        }
+        def dest = imageRoot.get().asFile
+        project.delete(dest)
+        project.exec {
+            commandLine jpackage.absolutePath,
+                    '--type', 'app-image',
+                    '--name', appName,
+                    '--app-version', project.version.toString(),
+                    '--vendor', 'APSO Studio',
+                    '--description', 'APSO Macro',
+                    '--input', libDir.get().asFile.absolutePath,
+                    '--main-jar', "apso-macro-${project.version}.jar",
+                    '--main-class', 'com.apso.macro.app.Main',
+                    '--icon', icoFile.get().asFile.absolutePath,
+                    // Só os módulos do Java que o app usa (AWT/Swing do ícone do relógio, logs,
+                    // JavaFX precisa de jdk.unsupported; jdk.localedata para datas em pt-BR).
+                    '--add-modules', 'java.base,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported,jdk.localedata,jdk.zipfs',
+                    '--jlink-options', '--strip-debug --no-header-files --no-man-pages --include-locales=pt-BR,en',
+
+                    '--dest', dest.absolutePath
+        }
+        println "Pacote: ${new File(dest, appName + '/' + appName + '.exe')}"
+    }
+}
+
+tasks.register('instalar', Sync) {
+    group = 'distribution'
+    description = 'Instala o APSO Macro (com Java embutido) para o usuário atual e cria o atalho no menu Iniciar.'
+    dependsOn tasks.named('pacote')
+    doFirst {
+        // Trocar os arquivos com o app aberto estraga a janela dele (perde o visual).
+        def found = new ByteArrayOutputStream()
+        def check = new File(temporaryDir, 'aberto.ps1')
+        check.setText('@(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq \'APSO Macro.exe\' -or ($_.Name -like \'java*\' -and $_.CommandLine -like \'*Programs\\APSO Macro\\lib*\') }).Count', 'UTF-8')
+        project.exec {
+            commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', check.absolutePath
+            standardOutput = found
+            ignoreExitValue = true
+        }
+        if ((found.toString().trim() ?: '0') != '0') {
+            throw new GradleException('O APSO Macro esta aberto. Feche de vez (botao direito no icone perto do relogio > Sair) e rode de novo.')
+        }
+    }
+    from(imageRoot.map { it.dir(appName) })
+    into(installDir)
+    doLast {
+        def exe = new File(installDir, appName + '.exe')
+        def startMenu = new File(System.getenv('APPDATA') ?: '', 'Microsoft/Windows/Start Menu/Programs')
+        def lnk = new File(startMenu, appName + '.lnk')
+        String ps = """
+\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('${lnk.absolutePath.replace("'", "''")}')
+\$s.TargetPath = '${exe.absolutePath.replace("'", "''")}'
+\$s.Arguments = ''
+\$s.WorkingDirectory = '${installDir.absolutePath.replace("'", "''")}'
+\$s.IconLocation = '${exe.absolutePath.replace("'", "''")},0'
+\$s.Description = 'APSO Macro'
+\$s.Save()
+"""
+        def script = new File(temporaryDir, 'atalho.ps1')
+        script.setText(ps, 'UTF-8')
+        project.exec {
+            commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script.absolutePath
+        }
+        println "APSO Macro instalado em ${installDir}"
+        println "Atalho criado: ${lnk}"
+    }
+}

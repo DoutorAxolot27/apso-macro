@@ -1,0 +1,48 @@
+package com.apso.macro.device.hid;
+
+import com.apso.macro.device.ControlId;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class MiniKeyboardProtocolTest {
+
+    @Test
+    void keyWriteMatchesTheOriginalAppSequence() {
+        var combo = MiniKeyboardProtocol.Preset.CTRL_ALT_NUMPAD.combos().get(ControlId.K1);
+        assertEquals("Ctrl+Alt+Num 1", combo.label());
+        List<byte[]> r = MiniKeyboardProtocol.keyReports(ControlId.K1, combo, 1);
+        assertEquals("03 01 11 01 00 05 00 00 00", MiniKeyboardProtocol.hex(r.get(0), 9));
+        assertEquals("03 01 11 01 01 05 59 00 00", MiniKeyboardProtocol.hex(r.get(1), 9));
+        assertEquals(65, r.get(0).length);
+        assertEquals("03 A1 01 00", MiniKeyboardProtocol.hex(MiniKeyboardProtocol.selectLayer(1), 4));
+        assertEquals("03 AA AA 00", MiniKeyboardProtocol.hex(MiniKeyboardProtocol.saveToFlash(), 4));
+    }
+
+    @Test
+    void fullProgramCoversTheNineControlsAndSavesOnce() {
+        var combos = MiniKeyboardProtocol.Preset.CTRL_ALT_NUMPAD.combos();
+        List<byte[]> all = MiniKeyboardProtocol.program(combos);
+        assertEquals(1 + 9 * 2 + 1, all.size());
+        // knob: esquerda 13, clique 14, direita 15; Num 7/8/9
+        var ccw = MiniKeyboardProtocol.keyReports(ControlId.KNOB_CCW, combos.get(ControlId.KNOB_CCW), 1);
+        assertEquals("03 0D 11 01 01 05 5F", MiniKeyboardProtocol.hex(ccw.get(1), 7));
+        var cw = MiniKeyboardProtocol.keyReports(ControlId.KNOB_CW, combos.get(ControlId.KNOB_CW), 1);
+        assertEquals("03 0F 11 01 01 05 61", MiniKeyboardProtocol.hex(cw.get(1), 7));
+        assertEquals("03 AA AA", MiniKeyboardProtocol.hex(all.get(all.size() - 1), 3));
+        // conjunto antigo: Ctrl+Shift+Alt (07) + 1 (1E)
+        var old = MiniKeyboardProtocol.Preset.CTRL_SHIFT_ALT_DIGITS.combos().get(ControlId.K1);
+        assertEquals("03 01 11 01 01 07 1E",
+                MiniKeyboardProtocol.hex(MiniKeyboardProtocol.keyReports(ControlId.K1, old, 1).get(1), 7));
+    }
+
+    @Test
+    void rejectsChordsAndBadCodes() {
+        var combo = new MiniKeyboardProtocol.KeyCombo(1, 0x59, "x");
+        assertThrows(IllegalArgumentException.class, () -> MiniKeyboardProtocol.keyReports(ControlId.K1_K2, combo, 1));
+        assertThrows(IllegalArgumentException.class, () -> new MiniKeyboardProtocol.KeyCombo(1, 0x00, "x"));
+    }
+}

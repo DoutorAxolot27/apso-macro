@@ -1,0 +1,31 @@
+/* Tema escuro (padrão). As cores são usadas por base.css. */
+.root {
+    -apso-bg: #15171a;
+    -apso-surface: #1c1f23;
+    -apso-surface-2: #23272c;
+    -apso-surface-3: #2b3036;
+    -apso-border: #343a41;
+    -apso-text: #e6e8eb;
+    -apso-muted: #98a1ab;
+    -apso-prompt: #7c8590;
+    -apso-accent: #2fbf71;
+    -apso-accent-hover: #38cc7c;
+    -apso-accent-text: #0d1f15;
+    -apso-accent-soft: #1d3a2a;
+    -apso-error: #ff7a7a;
+    -apso-error-soft: #3a2224;
+    -apso-warn: #f0b84a;
+    -apso-warn-soft: #3a3020;
+    -apso-danger: #e05555;
+
+    -fx-base: #262a30;
+    -fx-background: #15171a;
+    -fx-control-inner-background: #1c1f23;
+    -fx-control-inner-background-alt: #202328;
+    -fx-accent: #2fbf71;
+    -fx-focus-color: #2fbf71;
+    -fx-faint-focus-color: #2fbf7122;
+    -fx-selection-bar: #1d3a2a;
+    -fx-selection-bar-non-focused: #23272c;
+    -fx-prompt-text-fill: #6c757f;
+}
