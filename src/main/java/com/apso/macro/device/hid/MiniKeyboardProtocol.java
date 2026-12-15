@@ -47,6 +47,11 @@ public final class MiniKeyboardProtocol {
 
     /** Conjunto pronto para gravar. */
     public enum Preset {
+        /**
+         * F13–F21 sem modificadores: teclas que existem no Windows mas que nenhum teclado comum
+         * tem, então jogos e programas ignoram (nada de Ctrl fazendo correr no Minecraft).
+         */
+        F13_F21,
         /** Ctrl+Alt+teclado numérico 1–9: não troca slot nem agacha no Minecraft. */
         CTRL_ALT_NUMPAD,
         /** Ctrl+Shift+Alt+1–9 (o que já estava gravado). */
@@ -58,9 +63,11 @@ public final class MiniKeyboardProtocol {
             java.util.LinkedHashMap<ControlId, KeyCombo> m = new java.util.LinkedHashMap<>();
             for (int i = 0; i < order.size(); i++) {
                 int n = i + 1;
-                m.put(order.get(i), this == CTRL_ALT_NUMPAD
-                        ? new KeyCombo(CTRL | ALT, 0x58 + n, "Ctrl+Alt+Num " + n)    // 0x59 = Num 1
-                        : new KeyCombo(CTRL | SHIFT | ALT, 0x1D + n, "Ctrl+Shift+Alt+" + n)); // 0x1E = 1
+                m.put(order.get(i), switch (this) {
+                    case F13_F21 -> new KeyCombo(0, 0x67 + n, "F" + (12 + n));            // 0x68 = F13
+                    case CTRL_ALT_NUMPAD -> new KeyCombo(CTRL | ALT, 0x58 + n, "Ctrl+Alt+Num " + n); // 0x59 = Num 1
+                    case CTRL_SHIFT_ALT_DIGITS -> new KeyCombo(CTRL | SHIFT | ALT, 0x1D + n, "Ctrl+Shift+Alt+" + n);
+                });
             }
             return m;
         }

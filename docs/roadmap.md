@@ -70,6 +70,9 @@ Correção: a espera da fila nos testes (`awaitIdle`) tinha uma corrida que fazi
 
 ## v0.5.0 (em andamento)
 
+- [x] Conjunto F13–F21 sem modificadores gravado pelo APSO e confirmado no Teste guiado (15/12/2026); evita que jogos recebam Ctrl/Shift/Alt. Falta o teste no Minecraft.
+- [x] Apps abertos pelo APSO não herdam a pasta do Java embutido no PATH (o OBS prendia `msvcp140.dll` e travava a atualização); `instalar` diz qual programa está segurando arquivos.
+
 - [x] D2: **Digitar texto** (`TYPE_TEXT`, campo `text`): `SendInput` com `KEYEVENTF_UNICODE` em blocos de 20 letras, depois de Ctrl/Alt soltarem; Enter e Tab viram as teclas de verdade. Até 1000 caracteres; o texto não vai para o log.
 - [x] D2: **Sequência de ações** (`SEQUENCE`, campo `steps`; passo `WAIT` com `waitMs`): até 20 passos, espera de 50 ms a 10 s por passo, **tempo entre passos** ajustável (0–10 s, campo `gapMs`) e 60 s no total; mínimo de 40 ms entre passos; para no primeiro que falhar. Sem sequência dentro de sequência e sem trocar perfil no meio. Editor de passos em Ações (subir, descer, remover).
 - [x] Digitar texto e sequência entram na proteção contra rajada (0,4 s).

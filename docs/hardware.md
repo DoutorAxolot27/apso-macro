@@ -162,3 +162,16 @@ Correção: a interface do fabricante (MI_01, page 0xFF00) usa **report ID 3** c
 Números dos controles: KEY1–KEY6 = 1–6; knob esquerda = 13, clique = 14, direita = 15. Modificadores: Ctrl 0x01, Shift 0x02, Alt 0x04. Códigos: `1` = 0x1E, `Num 1` = 0x59.
 
 Na tela **Dispositivos › Gravar teclas no MacroPad** dá para gravar "Ctrl+Alt+numérico 1–9" (recomendado, não mexe no Minecraft) ou "Ctrl+Shift+Alt+1–9", só na K6 como teste ou em tudo. Cada envio pede confirmação; o app confere caminho (`vid_1189&pid_8890&mi_01`), page/usage e tamanho do relatório antes de mandar. **Teste físico (15/12/2026):** "Gravar só a K6" funcionou; o Teste guiado mostrou K6 = Ctrl (0x11) + Alt (0x12) + Num6 (0x66) em MI_00, e as outras teclas continuaram como estavam. Protocolo confirmado para teclas simples na camada 1. Depois, "Gravar tudo" gravou os 9 controles: K1–K6 = Ctrl+Alt+Num 1–6 (VK 0x61–0x66), knob anti-horário = Num 7, clique = Num 8, horário = Num 9 — todos em MI_00, conferidos pelo Teste guiado. O knob agora passa pelo APSO Macro (não manda mais volume nativo).
+
+### F13–F21 (gravado e confirmado em 15/12/2026)
+
+Mesmo com Ctrl+Alt+numérico, o Minecraft ainda recebia o **Ctrl** (que faz correr). Novo conjunto recomendado em Dispositivos › Gravar teclas: **F13–F21 sem modificadores** (códigos HID 0x68–0x70: K1–K6 = F13–F18, knob esquerda/clique/direita = F19/F20/F21). Nenhum teclado comum tem essas teclas, então jogos e programas não reagem a elas. **Teste físico:** o firmware aceita os códigos 0x68–0x70. Depois de gravar pelo APSO, o Teste guiado mostrou, todos pela MI_00 e sem modificadores:
+
+| Controle | Envia |
+| --- | --- |
+| K1–K6 | F13–F18 (VK 0x7C–0x81) |
+| Knob · anti-horário | F19 (VK 0x82) |
+| Clique do knob | F20 (VK 0x83) |
+| Knob · horário | F21 (VK 0x84) |
+
+Falta confirmar no Minecraft que nada mais vaza para o jogo.

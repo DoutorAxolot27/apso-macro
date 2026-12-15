@@ -130,6 +130,20 @@ tasks.register('instalar', Sync) {
         if ((found.toString().trim() ?: '0') != '0') {
             throw new GradleException('O APSO Macro esta aberto. Feche de vez (botao direito no icone perto do relogio > Sair) e rode de novo.')
         }
+        // Outro programa (ex.: OBS aberto por uma tecla) pode estar usando DLLs da pasta do APSO.
+        def holders = new ByteArrayOutputStream()
+        def check2 = new File(temporaryDir, 'presos.ps1')
+        check2.setText('$d = \'' + installDir.absolutePath.replace("'", "''") + '\\\'; ' +
+                '(Get-Process | Where-Object { try { @($_.Modules | Where-Object { $_.FileName -like ($d + \'*\') }).Count -gt 0 } catch { $false } } | Select-Object -ExpandProperty ProcessName -Unique) -join \', \'', 'UTF-8')
+        project.exec {
+            commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', check2.absolutePath
+            standardOutput = holders
+            ignoreExitValue = true
+        }
+        def names = holders.toString().trim()
+        if (names) {
+            throw new GradleException("Estes programas estao usando arquivos do APSO Macro: ${names}. Feche-os e rode de novo.")
+        }
     }
     from(imageRoot.map { it.dir(appName) })
     into(installDir)

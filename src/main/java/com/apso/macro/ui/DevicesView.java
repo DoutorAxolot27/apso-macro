@@ -104,7 +104,7 @@ public final class DevicesView {
         javafx.scene.control.ComboBox<com.apso.macro.device.hid.MiniKeyboardProtocol.Preset> preset =
                 new javafx.scene.control.ComboBox<>();
         preset.getItems().setAll(com.apso.macro.device.hid.MiniKeyboardProtocol.Preset.values());
-        preset.setValue(com.apso.macro.device.hid.MiniKeyboardProtocol.Preset.CTRL_ALT_NUMPAD);
+        preset.setValue(com.apso.macro.device.hid.MiniKeyboardProtocol.Preset.F13_F21);
         preset.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(com.apso.macro.device.hid.MiniKeyboardProtocol.Preset v) {

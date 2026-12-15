@@ -40,6 +40,16 @@ class MiniKeyboardProtocolTest {
     }
 
     @Test
+    void f13PresetHasNoModifiers() {
+        var combos = MiniKeyboardProtocol.Preset.F13_F21.combos();
+        assertEquals("F13", combos.get(ControlId.K1).label());
+        assertEquals("F21", combos.get(ControlId.KNOB_CW).label());
+        // K6 = F18 (0x6D), sem Ctrl/Shift/Alt
+        assertEquals("03 06 11 01 01 00 6D",
+                MiniKeyboardProtocol.hex(MiniKeyboardProtocol.keyReports(ControlId.K6, combos.get(ControlId.K6), 1).get(1), 7));
+    }
+
+    @Test
     void rejectsChordsAndBadCodes() {
         var combo = new MiniKeyboardProtocol.KeyCombo(1, 0x59, "x");
         assertThrows(IllegalArgumentException.class, () -> MiniKeyboardProtocol.keyReports(ControlId.K1_K2, combo, 1));

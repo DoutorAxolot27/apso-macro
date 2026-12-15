@@ -20,11 +20,38 @@ public final class OpenAppExecutor implements ActionExecutor {
         void start(List<String> command, File workingDir) throws IOException;
     }
 
-    public static final ProcessStarter DEFAULT_STARTER = (command, dir) -> new ProcessBuilder(command)
-            .directory(dir)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .start();
+    public static final ProcessStarter DEFAULT_STARTER = (command, dir) -> {
+        ProcessBuilder pb = new ProcessBuilder(command)
+                .directory(dir)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD);
+        cleanPath(pb.environment());
+        pb.start();
+    };
+
+    /**
+     * Tira do PATH as pastas do Java embutido no APSO. Sem isso, o app aberto (ex.: OBS)
+     * carrega DLLs da pasta do APSO e as prende, e a atualização não consegue substituí-las.
+     */
+    static void cleanPath(java.util.Map<String, String> env) {
+        String home = System.getProperty("java.home", "");
+        if (home.isBlank()) return;
+        String root = Path.of(home).toAbsolutePath().getParent() == null
+                ? home : Path.of(home).toAbsolutePath().getParent().toString();
+        for (String key : List.copyOf(env.keySet())) {
+            if (!key.equalsIgnoreCase("PATH")) continue;
+            List<String> kept = new ArrayList<>();
+            for (String part : env.get(key).split(File.pathSeparator)) {
+                String p = part.trim();
+                if (p.isEmpty()) continue;
+                String low = p.toLowerCase(java.util.Locale.ROOT);
+                if (low.startsWith(home.toLowerCase(java.util.Locale.ROOT))
+                        || low.startsWith(root.toLowerCase(java.util.Locale.ROOT) + File.separator + "runtime")) continue;
+                kept.add(p);
+            }
+            env.put(key, String.join(File.pathSeparator, kept));
+        }
+    }
 
     private final ProcessStarter starter;
 
