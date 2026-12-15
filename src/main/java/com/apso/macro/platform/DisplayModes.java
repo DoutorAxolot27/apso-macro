@@ -55,7 +55,29 @@ public final class DisplayModes {
         boolean EnumDisplaySettingsW(WString device, int modeNum, Pointer devMode);
 
         int ChangeDisplaySettingsExW(WString device, Pointer devMode, Pointer hwnd, int flags, Pointer lParam);
+
+        int GetDisplayConfigBufferSizes(int flags, com.sun.jna.ptr.IntByReference numPaths,
+                                        com.sun.jna.ptr.IntByReference numModes);
+
+        int QueryDisplayConfig(int flags, com.sun.jna.ptr.IntByReference numPaths, Pointer paths,
+                               com.sun.jna.ptr.IntByReference numModes, Pointer modes, Pointer topologyId);
+
+        int SetDisplayConfig(int numPaths, Pointer paths, int numModes, Pointer modes, int flags);
     }
+
+    // DISPLAYCONFIG_PATH_INFO (72 bytes) e DISPLAYCONFIG_MODE_INFO (64 bytes)
+    private static final int PATH_SIZE = 72;
+    private static final int MODE_INFO_SIZE = 64;
+    private static final int OFF_PATH_SCALING = 44;
+    private static final int QDC_ONLY_ACTIVE_PATHS = 0x2;
+    private static final int SDC_APPLY = 0x80;
+    private static final int SDC_USE_SUPPLIED_DISPLAY_CONFIG = 0x20;
+    private static final int SDC_ALLOW_CHANGES = 0x400;
+    /** Aumenta até caber mantendo a proporção: sobra tarja preta em vez de esticar. */
+    private static final int SCALING_ASPECT_RATIO_CENTERED_MAX = 4;
+    private static final int OFF_FIXED_OUTPUT = 88;
+    private static final int DM_DISPLAYFIXEDOUTPUT = 0x20000000;
+    private static final int DMDFO_CENTER = 2;
 
     // DEVMODEW (220 bytes): só os campos usados
     private static final int DEVMODE_SIZE = 220;
@@ -157,6 +179,42 @@ public final class DisplayModes {
             return Result.UNSUPPORTED_MODE;
         }
         int r = Api.INSTANCE.ChangeDisplaySettingsExW(null, dm, null, 0, null);
-        return r == DISP_CHANGE_SUCCESSFUL ? Result.CHANGED : Result.FAILED;
+        if (r != DISP_CHANGE_SUCCESSFUL) {
+            return Result.FAILED;
+        }
+        // Como as Configurações do Windows: manter a proporção (tarjas pretas) em vez de esticar.
+        if (!keepAspectRatio() && now.isPresent() && now.get().height() == height) {
+            // Plano B: mesma altura que a tela normal -> centralizar dá o mesmo resultado.
+            dm.setInt(OFF_FIXED_OUTPUT, DMDFO_CENTER);
+            dm.setInt(OFF_FIELDS, DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYFIXEDOUTPUT);
+            Api.INSTANCE.ChangeDisplaySettingsExW(null, dm, null, 0, null);
+        }
+        return Result.CHANGED;
+    }
+
+    /** Pede "manter proporção" nas telas ativas (sem gravar no Windows). */
+    static boolean keepAspectRatio() {
+        try {
+            com.sun.jna.ptr.IntByReference np = new com.sun.jna.ptr.IntByReference();
+            com.sun.jna.ptr.IntByReference nm = new com.sun.jna.ptr.IntByReference();
+            if (Api.INSTANCE.GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, np, nm) != 0
+                    || np.getValue() <= 0 || np.getValue() > 64 || nm.getValue() <= 0 || nm.getValue() > 128) {
+                return false;
+            }
+            Memory paths = new Memory((long) PATH_SIZE * np.getValue());
+            Memory modes = new Memory((long) MODE_INFO_SIZE * nm.getValue());
+            paths.clear();
+            modes.clear();
+            if (Api.INSTANCE.QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, np, paths, nm, modes, null) != 0) {
+                return false;
+            }
+            for (int i = 0; i < np.getValue(); i++) {
+                paths.setInt((long) i * PATH_SIZE + OFF_PATH_SCALING, SCALING_ASPECT_RATIO_CENTERED_MAX);
+            }
+            return Api.INSTANCE.SetDisplayConfig(np.getValue(), paths, nm.getValue(), modes,
+                    SDC_APPLY | SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_ALLOW_CHANGES) == 0;
+        } catch (RuntimeException | Error e) {
+            return false;
+        }
     }
 }
