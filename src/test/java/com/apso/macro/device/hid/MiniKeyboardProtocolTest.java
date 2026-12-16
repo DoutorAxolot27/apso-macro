@@ -55,4 +55,22 @@ class MiniKeyboardProtocolTest {
         assertThrows(IllegalArgumentException.class, () -> MiniKeyboardProtocol.keyReports(ControlId.K1_K2, combo, 1));
         assertThrows(IllegalArgumentException.class, () -> new MiniKeyboardProtocol.KeyCombo(1, 0x00, "x"));
     }
+
+    @org.junit.jupiter.api.Test
+    void customShortcutBecomesHidCodes() {
+        var combo = MiniKeyboardProtocol.fromShortcut(
+                com.apso.macro.platform.Shortcut.parse("Ctrl+Shift+PageUp").orElseThrow()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(0x03, combo.modifiers());
+        org.junit.jupiter.api.Assertions.assertEquals(0x4B, combo.hidKey());
+        var reports = MiniKeyboardProtocol.keyReports(com.apso.macro.device.ControlId.K2, combo, 1);
+        org.junit.jupiter.api.Assertions.assertEquals("03 02 11 01 01 03 4B", MiniKeyboardProtocol.hex(reports.get(1), 7));
+        org.junit.jupiter.api.Assertions.assertEquals(0x04, MiniKeyboardProtocol.hidCode('A'));
+        org.junit.jupiter.api.Assertions.assertEquals(0x27, MiniKeyboardProtocol.hidCode('0'));
+        org.junit.jupiter.api.Assertions.assertEquals(0x3A, MiniKeyboardProtocol.hidCode(0x70));
+        org.junit.jupiter.api.Assertions.assertEquals(0x68, MiniKeyboardProtocol.hidCode(0x7C));
+        var win = MiniKeyboardProtocol.fromShortcut(
+                com.apso.macro.platform.Shortcut.parse("Win+Shift+S").orElseThrow()).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(0x0A, win.modifiers());
+        org.junit.jupiter.api.Assertions.assertEquals(0x16, win.hidKey());
+    }
 }

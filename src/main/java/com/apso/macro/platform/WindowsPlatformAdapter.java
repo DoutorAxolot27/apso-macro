@@ -38,14 +38,15 @@ public class WindowsPlatformAdapter extends GenericPlatformAdapter {
         return true;
     }
 
-    /** Ctrl, Shift, Alt, Win esquerdo e direito. */
-    private static final int[] HELD_CHECK = {0x10, 0x11, 0x12, 0x5B, 0x5C};
+    // Shift, Ctrl, Alt, Win e F13–F24 (as teclas que o MacroPad manda): o atalho só sai depois que soltarem.
+    private static final int[] HELD_CHECK = {0x10, 0x11, 0x12, 0x5B, 0x5C,
+            0x7C, 0x7D, 0x7E, 0x7F, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87};
     private static final long RELEASE_WAIT_MS = 1500;
 
     @Override
     public void sendShortcut(Shortcut shortcut) throws IOException {
-        // O MacroPad manda Ctrl+Shift+Alt+número: a ação roda enquanto esses modificadores ainda
-        // estão apertados. Espera soltarem para o atalho sair limpo.
+        // A ação roda enquanto a tecla do MacroPad (e qualquer modificador) ainda está apertada.
+        // Espera soltarem para o atalho sair limpo.
         waitModifiersReleased();
         java.util.List<int[]> seq = new java.util.ArrayList<>(); // {vk, up}
         for (int m : shortcut.modifiers()) {
@@ -56,22 +57,43 @@ public class WindowsPlatformAdapter extends GenericPlatformAdapter {
         for (int i = shortcut.modifiers().size() - 1; i >= 0; i--) {
             seq.add(new int[]{shortcut.modifiers().get(i), 1});
         }
-        WinUser.INPUT[] inputs = (WinUser.INPUT[]) new WinUser.INPUT().toArray(seq.size());
+        // Um evento por vez, com pausas: programas como o OBS conferem as teclas de tempos em
+        // tempos e não percebem um atalho apertado e solto no mesmo instante.
         for (int i = 0; i < seq.size(); i++) {
             int vk = seq.get(i)[0];
-            WinUser.INPUT in = inputs[i];
+            boolean up = seq.get(i)[1] == 1;
+            WinUser.INPUT[] one = (WinUser.INPUT[]) new WinUser.INPUT().toArray(1);
+            WinUser.INPUT in = one[0];
             in.type = new WinDef.DWORD(WinUser.INPUT.INPUT_KEYBOARD);
             in.input.setType("ki");
             in.input.ki.wVk = new WinDef.WORD(vk);
-            in.input.ki.wScan = new WinDef.WORD(0);
+            in.input.ki.wScan = new WinDef.WORD(User32.INSTANCE.MapVirtualKeyEx(vk, 0, null) & 0xFFFF);
             in.input.ki.time = new WinDef.DWORD(0);
             in.input.ki.dwExtraInfo = new com.sun.jna.platform.win32.BaseTSD.ULONG_PTR(0);
-            int flags = (shortcut.isExtended(vk) ? KEYEVENTF_EXTENDEDKEY : 0) | (seq.get(i)[1] == 1 ? KEYEVENTF_KEYUP : 0);
+            int flags = (shortcut.isExtended(vk) ? KEYEVENTF_EXTENDEDKEY : 0) | (up ? KEYEVENTF_KEYUP : 0);
             in.input.ki.dwFlags = new WinDef.DWORD(flags);
+            WinDef.DWORD sent = User32.INSTANCE.SendInput(new WinDef.DWORD(1), one, in.size());
+            if (sent.intValue() != 1) {
+                throw new IOException("SendInput failed at event " + (i + 1) + " of " + seq.size());
+            }
+            if (i < seq.size() - 1) {
+                boolean keyDown = vk == shortcut.key() && !up;
+                pause(keyDown ? HOLD_MS : STEP_MS);
+            }
         }
-        WinDef.DWORD sent = User32.INSTANCE.SendInput(new WinDef.DWORD(seq.size()), inputs, inputs[0].size());
-        if (sent.intValue() != seq.size()) {
-            throw new IOException("SendInput sent " + sent.intValue() + " of " + seq.size() + " events");
+    }
+
+    /** Tempo que a tecla principal do atalho fica apertada. */
+    private static final long HOLD_MS = 80;
+    /** Pausa entre apertar/soltar os modificadores e a tecla. */
+    private static final long STEP_MS = 25;
+
+    private static void pause(long ms) throws IOException {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted");
         }
     }
 
@@ -79,7 +101,14 @@ public class WindowsPlatformAdapter extends GenericPlatformAdapter {
         long deadline = System.currentTimeMillis() + RELEASE_WAIT_MS;
         while (anyModifierHeld()) {
             if (System.currentTimeMillis() > deadline) {
-                throw new IOException("modifiers still held");
+                // Tecla do MacroPad (F13–F24) segurada por muito tempo: manda assim mesmo.
+                // Só desiste se Ctrl/Shift/Alt/Win de verdade continuarem apertados.
+                for (int i = 0; i < 5; i++) {
+                    if ((User32.INSTANCE.GetAsyncKeyState(HELD_CHECK[i]) & 0x8000) != 0) {
+                        throw new IOException("modifiers still held");
+                    }
+                }
+                return;
             }
             try {
                 Thread.sleep(15);

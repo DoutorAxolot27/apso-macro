@@ -70,6 +70,9 @@ Correção: a espera da fila nos testes (`awaitIdle`) tinha uma corrida que fazi
 
 ## v0.5.0 (em andamento)
 
+- [x] "Enviar atalho" espera a tecla do MacroPad soltar e aperta o atalho devagar (80 ms), para o OBS perceber.
+- [x] Atalhos próprios no MacroPad (Dispositivos): grava qualquer atalho direto no aparelho, sem F13–F21 antes. Falta o teste físico.
+
 - [x] Conjunto F13–F21 sem modificadores gravado pelo APSO e confirmado no Teste guiado (15/12/2026); evita que jogos recebam Ctrl/Shift/Alt. Falta o teste no Minecraft.
 - [x] Apps abertos pelo APSO não herdam a pasta do Java embutido no PATH (o OBS prendia `msvcp140.dll` e travava a atualização); `instalar` diz qual programa está segurando arquivos.
 

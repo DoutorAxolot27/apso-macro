@@ -29,6 +29,7 @@ public final class MiniKeyboardProtocol {
     public static final int CTRL = 0x01;
     public static final int SHIFT = 0x02;
     public static final int ALT = 0x04;
+    public static final int WIN = 0x08;
 
     /** Número de cada controle no aparelho (KEY1–KEY6, K1 Left/Centre/Right). */
     public static final Map<ControlId, Integer> KEY_NUMBER = Map.of(
@@ -71,6 +72,64 @@ public final class MiniKeyboardProtocol {
             }
             return m;
         }
+    }
+
+    /**
+     * Converte um atalho do Windows (virtual-keys) para o que o aparelho grava (bits de
+     * modificador + código HID da página de teclado). Vazio se a tecla não tiver código.
+     */
+    public static java.util.Optional<KeyCombo> fromShortcut(com.apso.macro.platform.Shortcut s) {
+        if (s == null) {
+            return java.util.Optional.empty();
+        }
+        int mods = 0;
+        for (int vk : s.modifiers()) {
+            mods |= switch (vk) {
+                case 0x11 -> CTRL;
+                case 0x10 -> SHIFT;
+                case 0x12 -> ALT;
+                case 0x5B, 0x5C -> WIN;
+                default -> 0;
+            };
+        }
+        Integer hid = hidCode(s.key());
+        if (hid == null) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(new KeyCombo(mods, hid, s.text()));
+    }
+
+    /** Virtual-key do Windows → código HID (página 0x07); null se não houver. */
+    static Integer hidCode(int vk) {
+        if (vk >= 'A' && vk <= 'Z') return 0x04 + (vk - 'A');
+        if (vk >= '1' && vk <= '9') return 0x1E + (vk - '1');
+        if (vk == '0') return 0x27;
+        if (vk >= 0x70 && vk <= 0x7B) return 0x3A + (vk - 0x70);   // F1–F12
+        if (vk >= 0x7C && vk <= 0x87) return 0x68 + (vk - 0x7C);   // F13–F24
+        return switch (vk) {
+            case 0x0D -> 0x28; // Enter
+            case 0x1B -> 0x29; // Esc
+            case 0x08 -> 0x2A; // Backspace
+            case 0x09 -> 0x2B; // Tab
+            case 0x20 -> 0x2C; // Space
+            case 0xBD -> 0x2D; // Minus
+            case 0xBB -> 0x2E; // Equals
+            case 0xBC -> 0x36; // Comma
+            case 0xBE -> 0x37; // Period
+            case 0x2C -> 0x46; // PrintScreen
+            case 0x13 -> 0x48; // Pause
+            case 0x2D -> 0x49; // Insert
+            case 0x24 -> 0x4A; // Home
+            case 0x21 -> 0x4B; // PageUp
+            case 0x2E -> 0x4C; // Delete
+            case 0x23 -> 0x4D; // End
+            case 0x22 -> 0x4E; // PageDown
+            case 0x27 -> 0x4F; // Right
+            case 0x25 -> 0x50; // Left
+            case 0x28 -> 0x51; // Down
+            case 0x26 -> 0x52; // Up
+            default -> null;
+        };
     }
 
     private MiniKeyboardProtocol() {
