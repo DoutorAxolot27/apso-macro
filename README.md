@@ -2,7 +2,7 @@
 
 Gerenciador de MacroPads da APSO Studio: atribui ações a botões físicos, abre aplicativos e sites, controla mídia e organiza perfis. Funciona sozinho, sem servidor, conta, assinatura ou nuvem, e não depende do Peppa Client.
 
-**Versão:** 0.3.0. Lê o MacroPad real (Mini 6-key, VID 1189 / PID 8890) e grava nele as teclas que o app usa (Dispositivos › Gravar teclas no MacroPad). K1–K6, o knob e combinações de duas teclas disparam as ações depois do **Teste guiado** (Diagnóstico). Roda escondido perto do relógio e pode abrir com o Windows. O simulador continua disponível.
+**Versão:** 0.5.0 ([baixar](https://github.com/DoutorAxolot27/apso-macro/releases)). Lê o MacroPad real (Mini 6-key, VID 1189 / PID 8890) e grava nele as teclas que o app usa (Dispositivos › Gravar teclas no MacroPad). K1–K6, o knob e combinações de duas teclas disparam as ações depois do **Teste guiado** (Diagnóstico). Roda escondido perto do relógio e pode abrir com o Windows. O simulador continua disponível.
 
 ## Requisitos
 
@@ -40,7 +40,7 @@ Pasta de dados separada para testes (não mexe nos seus perfis):
 - Abrir arquivo ou pasta com o app padrão
 - Abrir site (`http`/`https`)
 - Volume +/−, silenciar, reproduzir/pausar, próxima e anterior (teclas de mídia do Windows)
-- Enviar atalho (ex.: `Ctrl+Shift+S`): grave clicando no campo e apertando as teclas. Espera o MacroPad soltar Ctrl/Shift/Alt antes de enviar. Só no Windows.
+- Enviar atalho (ex.: `Ctrl+Shift+S`): grave clicando no campo e apertando as teclas. Vale só no perfil ativo: com o app aberto, as teclas F13–F21 do MacroPad ficam escondidas dos outros programas. Espera Ctrl/Shift/Alt soltarem antes de enviar. Só no Windows.
 - Rolar para cima/baixo (rodinha do mouse)
 - Digitar texto: digita um texto pronto (até 1000 caracteres, Enter vira nova linha) na janela em foco. O texto não vai para o log. Só no Windows.
 - Sequência de ações: até 20 passos em ordem (abrir app/arquivo/site, mídia, rolar, atalho, digitar texto e **Esperar** de 50 ms a 10 s; tempo entre passos de 0 a 10 s; no máximo 60 s de espera somados). Para no primeiro passo que falhar. Não pode ter sequência dentro de sequência nem troca de perfil no meio.

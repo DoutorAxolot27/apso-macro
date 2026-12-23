@@ -31,7 +31,7 @@ import java.util.logging.Logger;
 public final class AppContext implements AutoCloseable {
 
     private static final Logger LOG = Logger.getLogger(AppContext.class.getName());
-    public static final String VERSION = "0.3.0";
+    public static final String VERSION = "0.5.0";
 
     public final AppPaths paths;
     public final PlatformAdapter platform;
@@ -51,6 +51,14 @@ public final class AppContext implements AutoCloseable {
     private final java.util.concurrent.ScheduledExecutorService watcher;
     private volatile boolean realConnected;
     private final List<Consumer<RawInputMonitor.RawEvent>> rawListeners = new CopyOnWriteArrayList<>();
+    /** Esconde F13–F24 do MacroPad dos outros programas (só Windows; null nos outros sistemas). */
+    private final com.apso.macro.device.windows.PadKeyHider keyHider;
+    /** Uma fila só para os eventos do MacroPad, na ordem em que chegam. */
+    private final java.util.concurrent.ScheduledExecutorService padEvents;
+    /** Interface do MacroPad de cada tecla escondida. */
+    private volatile java.util.Map<Integer, com.apso.macro.device.hid.HidDevicePath> hiddenKeys = java.util.Map.of();
+    /** Última vez que cada tecla escondida passou pelo keyHider (System.nanoTime). */
+    private final java.util.Map<Integer, Long> hiddenSeen = new java.util.concurrent.ConcurrentHashMap<>();
 
     private AppContext(AppPaths paths, PlatformAdapter platform) throws IOException {
         this.paths = paths;
@@ -100,7 +108,15 @@ public final class AppContext implements AutoCloseable {
         virtualPad.start();
 
         this.rawMonitor = OsInfo.isWindows()
-                ? new RawInputMonitor(KnownDevices::isMini6, e -> rawListeners.forEach(l -> l.accept(e)))
+                ? new RawInputMonitor(KnownDevices::isMini6, this::onRaw)
+                : null;
+        this.padEvents = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "apso-macro-pad-events");
+            t.setDaemon(true);
+            return t;
+        });
+        this.keyHider = OsInfo.isWindows()
+                ? new com.apso.macro.device.windows.PadKeyHider(this::onHiddenKey)
                 : null;
 
         this.mappingStore = new com.apso.macro.persistence.MappingStore(paths);
@@ -117,7 +133,13 @@ public final class AppContext implements AutoCloseable {
             } catch (IOException e) {
                 LOG.warning("Leitura do MacroPad não iniciou: " + e.getMessage());
             }
+            try {
+                keyHider.start();
+            } catch (IOException e) {
+                LOG.warning("Não deu para esconder as teclas do MacroPad dos outros programas: " + e.getMessage());
+            }
             realConnected = !macroPadInterfaces().isEmpty();
+            updateHiddenKeys();
             watcher = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "apso-macro-device-watch");
                 t.setDaemon(true);
@@ -137,6 +159,81 @@ public final class AppContext implements AutoCloseable {
                 router.deviceDisconnected(com.apso.macro.device.windows.RealPadSource.DEVICE_ID);
             }
             LOG.info(now ? "MacroPad conectado" : "MacroPad desconectado");
+            updateHiddenKeys();
+        }
+    }
+
+    /** Esconde só as teclas F13–F24 do mapa, e só com o MacroPad conectado. */
+    private void updateHiddenKeys() {
+        if (keyHider == null) {
+            return;
+        }
+        java.util.Map<Integer, com.apso.macro.device.hid.HidDevicePath> keys = new java.util.HashMap<>();
+        if (mapping != null) {
+            List<RawInputMonitor.InterfaceInfo> interfaces = macroPadInterfaces();
+            for (String signal : mapping.usable().keySet()) {
+                Integer vk = com.apso.macro.device.hid.LearnedMapping.vkOf(signal);
+                if (vk == null || !com.apso.macro.device.windows.PadKeyHider.canHide(vk)) {
+                    continue;
+                }
+                interfaces.stream().map(RawInputMonitor.InterfaceInfo::path)
+                        .filter(p -> signal.startsWith(p.interfaceLabel() + " "))
+                        .findFirst().ifPresent(p -> keys.put(vk, p));
+            }
+        }
+        hiddenKeys = java.util.Map.copyOf(keys);
+        keyHider.setHidden(hiddenKeys.keySet());
+        LOG.info("Teclas do MacroPad escondidas dos outros programas: " + keys.size());
+    }
+
+    /** Tecla segurada pelo keyHider: entra na fila como se tivesse vindo da leitura normal. */
+    private void onHiddenKey(int vk, int scanCode, boolean pressed) {
+        var path = hiddenKeys.get(vk);
+        if (path == null) {
+            return;
+        }
+        hiddenSeen.put(vk, System.nanoTime());
+        var event = new RawInputMonitor.RawEvent(java.time.Instant.now(), path,
+                RawInputMonitor.RawEvent.Kind.KEYBOARD, vk, scanCode, pressed, new byte[0]);
+        padEvents.execute(() -> deliver(event));
+    }
+
+    private void onRaw(RawInputMonitor.RawEvent e) {
+        if (e.kind() != RawInputMonitor.RawEvent.Kind.KEYBOARD || !hiddenKeys.containsKey(e.virtualKey())) {
+            padEvents.execute(() -> deliver(e));
+            return;
+        }
+        // Esta tecla já vem pelo keyHider. O Windows pode desligar o gancho sem avisar: se ele não
+        // viu a tecla, usa a leitura normal e liga o gancho de novo.
+        padEvents.schedule(() -> {
+            Long seen = hiddenSeen.get(e.virtualKey());
+            if (seen != null && System.nanoTime() - seen < 1_000_000_000L) {
+                return;
+            }
+            deliver(e);
+            if (e.pressed()) {
+                restartKeyHider();
+            }
+        }, 80, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    private void restartKeyHider() {
+        keyHider.stop();
+        try {
+            keyHider.start();
+            LOG.info("Gancho das teclas do MacroPad ligado de novo");
+        } catch (IOException ex) {
+            LOG.warning("Gancho das teclas do MacroPad não ligou: " + ex.getMessage());
+        }
+    }
+
+    private void deliver(RawInputMonitor.RawEvent e) {
+        for (Consumer<RawInputMonitor.RawEvent> l : rawListeners) {
+            try {
+                l.accept(e);
+            } catch (RuntimeException ex) {
+                LOG.warning("Falha ao tratar evento do MacroPad: " + ex);
+            }
         }
     }
 
@@ -155,6 +252,7 @@ public final class AppContext implements AutoCloseable {
         mappingStore.save(m);
         mapping = m;
         realPad.setMapping(m);
+        updateHiddenKeys();
         LOG.info("Mapa do MacroPad salvo: " + realPad.activeControls() + " controles ligados às ações");
     }
 
@@ -201,9 +299,13 @@ public final class AppContext implements AutoCloseable {
             watcher.shutdownNow();
         }
         realPad.close();
+        if (keyHider != null) {
+            keyHider.close();
+        }
         if (rawMonitor != null) {
             rawMonitor.close();
         }
+        padEvents.shutdownNow();
         virtualPad.close();
         dispatcher.close();
         saveSettings();

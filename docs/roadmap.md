@@ -8,7 +8,7 @@ Atualize este arquivo a cada entrega.
 | **v0.2.0** | Diagnóstico USB, entrada real e integração com o MacroPad de seis teclas | **Entregue** (15/12/2026): B1, B2 e B3 (Modo 2); K1 real abriu um site |
 | **v0.3.0** | Knob (rajadas), bandeja, perfis múltiplos, instalador | **Entregue** (15/12/2026): atalhos, cor por perfil, ícone perto do relógio, backup, duas teclas juntas, rolar, pacote com Java embutido e gravação das teclas no MacroPad |
 | v0.4.0 | Configuração direta e RGB, **só se o protocolo for validado** | Em parte adiantado: gravação de teclas já validada na v0.3.0; LED (3 modos, sem RGB) pendente |
-| v0.5.0 | Macros compostas, OBS e integrações opcionais | Planejado |
+| **v0.5.0** | Macros compostas, OBS e integrações opcionais | **Entregue em parte** (23/12/2026): sequências, digitar texto, resolução da tela, teclas escondidas; controle direto do OBS e microfone ficam para depois |
 | v1.0.0 | Estabilidade, documentação, testes e distribuição | Planejado |
 
 ## v0.1.0: o que entrou
@@ -68,9 +68,10 @@ Correção: a espera da fila nos testes (`awaitIdle`) tinha uma corrida que fazi
 - [ ] Ideia: **LED por perfil**. A leitura do app original mostrou que o aparelho só tem **3 modos de LED**, sem cor RGB, e que cada troca grava na memória flash. Ver docs/hardware.md (Fase F). Nada é enviado ao aparelho sem autorização.
 - [ ] Ideia: apertar 2 teclas juntas como um controle extra.
 
-## v0.5.0 (em andamento)
+## v0.5.0 (publicada em 23/12/2026)
 
 - [x] "Enviar atalho" espera a tecla do MacroPad soltar e aperta o atalho devagar (80 ms), para o OBS perceber.
+- [x] F13–F21 escondidas dos outros programas (`PadKeyHider`, gancho de teclado): cada atalho vale só no perfil ativo e sai ao apertar. Falta o teste físico.
 - [x] Atalhos próprios no MacroPad (Dispositivos): grava qualquer atalho direto no aparelho, sem F13–F21 antes. Falta o teste físico.
 
 - [x] Conjunto F13–F21 sem modificadores gravado pelo APSO e confirmado no Teste guiado (15/12/2026); evita que jogos recebam Ctrl/Shift/Alt. Falta o teste no Minecraft.

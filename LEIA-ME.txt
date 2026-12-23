@@ -1,4 +1,4 @@
-APSO Macro 0.3.0 - APSO Studio
+APSO Macro 0.5.0 - APSO Studio
 ==============================
 
 O que é
@@ -7,16 +7,19 @@ O que é
   perfil. Sem internet, conta ou assinatura.
 
 Esta versão
-  - Dispositivos > Gravar teclas no MacroPad: grava Ctrl+Alt+Num 1-9 no
-    aparelho (não atrapalha o Minecraft). Depois: Diagnóstico > Teste
-    guiado > no final, "Usar estas teclas". Mantenha o Num Lock ligado.
+  - Dispositivos > Gravar teclas no MacroPad: grava F13-F21 no
+    aparelho. Depois: Diagnóstico > Teste guiado > no final, "Usar estas
+    teclas". Com o app aberto, os outros programas não veem essas teclas.
   - K1-K6, o knob e duas teclas juntas fazem as ações da tela Ações.
   - Fechar a janela deixa o app perto do relógio; pode abrir com o Windows.
   - Configurações > Backup: exportar/importar perfis e teclas.
   - O simulador continua na tela Diagnóstico.
   - Teclas de mídia/volume: só no Windows.
 
-Como instalar (na pasta do projeto, PowerShell; feche o app antes)
+Se você baixou o .zip pronto
+  Extraia tudo e abra "APSO Macro.exe". O Java já vem junto.
+
+Como instalar pelo código (na pasta do projeto, PowerShell; feche o app antes)
   .\gradlew.bat instalar
   Depois abra "APSO Macro" pelo menu Iniciar.
 

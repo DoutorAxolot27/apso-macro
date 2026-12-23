@@ -1,12 +1,12 @@
-# Estado atual (16/12/2026)
+# Estado atual (21/12/2026)
 
 Resumo para retomar o trabalho depois de limpar a conversa.
 
 ## O que é
 
 APSO Macro: app Java 17 + JavaFX para o MacroPad Mini (6 teclas + knob, USB `VID_1189&PID_8890`).
-Repositório público (MIT): https://github.com/DoutorAxolot27/apso-macro. Versão no app: **0.3.0**
-(o número da próxima entrega é escolha do usuário).
+Repositório público (MIT): https://github.com/DoutorAxolot27/apso-macro. Versão no app: **0.5.0**
+(publicada em 23/12/2026 com um .zip pronto para baixar).
 
 ## Como o MacroPad está configurado
 
@@ -15,21 +15,24 @@ Repositório público (MIT): https://github.com/DoutorAxolot27/apso-macro. Vers�
 - Nenhum programa deve usar F13–F21: só o APSO escuta e decide a ação pelo perfil ativo.
 - Depois de regravar teclas: Diagnóstico › Teste guiado › **Usar estas teclas**.
 
-## Problema em aberto: atalho "aparece depois de soltar"
+## Problema do atalho: tecla funcionava em qualquer perfil
 
-Com a ação **Enviar atalho**, a tecla manda primeiro o F14 (ao apertar) e o APSO só manda o atalho
-**depois que a tecla é solta** (de propósito: com o F14 ainda apertado, o OBS não reconhece o atalho).
-Na janela de atalhos do OBS isso aparece como "F14" e depois o atalho.
+O OBS gravou a tecla crua do MacroPad (**F15** em "Pausar gravação") em vez do atalho do perfil.
+Como F15 é igual em todos os perfis, a K3 pausava em qualquer um.
 
-**Solução feita, ainda não testada:** Dispositivos › **Atalhos próprios no MacroPad**. Grava o atalho
-direto no aparelho (como o MINI KeyBoard): a tecla passa a mandar só o atalho, ao apertar, sem F14.
-Essa tecla fica fixa (igual em todos os perfis) e o APSO não roda ação nela.
-Teste sugerido: gravar Ctrl+Shift+Page Up só na K2; no OBS, Iniciar gravação = Ctrl+Shift+Page Up.
+**Solução feita (21/12/2026), falta testar no aparelho:** o APSO agora esconde F13–F21 dos outros
+programas (`PadKeyHider`). Só ele vê a tecla, e o atalho do perfil ativo sai ao apertar, sem esperar
+soltar. Só esconde com o APSO aberto e o MacroPad conectado.
+
+Teste: instalar; no OBS, apagar o F15 de Pausar e Despausar gravação e gravar de novo apertando a
+K3 no perfil rec (deve aparecer Ctrl+Shift+PageDown); trocar de perfil e ver que a K3 não pausa mais.
+
+"Atalhos próprios no MacroPad" **não** serve para isso: a tecla fica igual em todos os perfis.
 
 Também corrigido: segurar a tecla por mais de 1,5 s fazia o atalho falhar ("às vezes não vai");
 agora ele é enviado mesmo assim.
 
-## Feito nesta fase (v0.5.0 em andamento)
+## Feito na v0.5.0
 
 Digitar texto; sequência de ações com tempo entre passos; lista de apps do PC; mudar resolução
 (liga/desliga, com tarja preta, testado); F13–F21; apps abertos pelo APSO não prendem arquivos dele
@@ -42,7 +45,7 @@ Atalhos próprios no MacroPad, digitar texto, sequência, lista de apps, duas te
 
 ## Próximos passos possíveis
 
-1. Testar os atalhos próprios (acima).
+1. Testar as teclas escondidas com o OBS (acima).
 2. Controle direto do OBS pelo WebSocket (gravar, pausar, cena, microfone) — senha no cofre do Windows.
 3. Silenciar microfone.
 4. LED: o aparelho só tem 3 modos prontos, sem cor (ver `docs/hardware.md`).
@@ -57,5 +60,4 @@ Fechar o OBS e o APSO (ícone perto do relógio › Sair), depois:
 
 ## O que ainda não está no GitHub
 
-Atalhos próprios no MacroPad, envio lento do atalho, espera por F13–F24 e este arquivo
-(último commit enviado: `3f27321`).
+Nada: tudo enviado na versão v0.5.0.

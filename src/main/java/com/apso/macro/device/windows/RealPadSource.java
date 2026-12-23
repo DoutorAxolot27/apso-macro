@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 /**
  * Transforma eventos do MacroPad real em {@link InputEvent}s usando o mapa aprendido no Teste guiado.
  * Só usa controles com sinal próprio e que não são de mídia/mouse (esses já agem no Windows sozinhos).
- * Não bloqueia nada: a tecla continua chegando ao Windows normalmente.
+ * Não bloqueia nada: quem esconde F13–F24 dos outros programas é o {@link PadKeyHider}.
  */
 public final class RealPadSource implements InputEventSource, Consumer<RawInputMonitor.RawEvent> {
 
